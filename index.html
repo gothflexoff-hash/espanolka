@@ -210,6 +210,65 @@
             outline-offset: 2px;
         }
 
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .speed-control label {
+            font-size: 14px;
+            color: #b8b8b8;
+        }
+
+        .speed-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 120px;
+            height: 6px;
+            background: #3e3e3e;
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #ff8c42;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .speed-slider::-webkit-slider-thumb:hover {
+            background: #ff9d5c;
+        }
+
+        .speed-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #ff8c42;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+            transition: background 0.2s;
+        }
+
+        .speed-slider::-moz-range-thumb:hover {
+            background: #ff9d5c;
+        }
+
+        .speed-value {
+            font-size: 14px;
+            color: #d4d4d4;
+            min-width: 45px;
+            text-align: right;
+        }
+
         .translation-container {
             margin-top: 30px;
         }
@@ -273,6 +332,15 @@
         .word:hover {
             background: #3e3020;
             border-radius: 3px;
+        }
+
+        .word.in-dictionary {
+            color: #ff8c42;
+            border-bottom: 1px dotted #ff8c42;
+        }
+
+        .word.in-dictionary:hover {
+            background: #3e2a10;
         }
 
         .word:focus-visible {
@@ -440,6 +508,11 @@
                         <option value="">Загрузка...</option>
                     </select>
                 </div>
+                <div class="speed-control">
+                    <label for="speed-slider">Скорость:</label>
+                    <input type="range" id="speed-slider" class="speed-slider" min="0.5" max="2" step="0.1" value="0.85">
+                    <span id="speed-value" class="speed-value">0.85x</span>
+                </div>
             </div>
             <div id="translation-result" class="translation-container"></div>
         </div>
@@ -466,6 +539,18 @@
         let dictionary = JSON.parse(localStorage.getItem('dictionary') || '[]');
         let savedTexts = JSON.parse(localStorage.getItem('savedTexts') || '[]');
         let currentWordData = null;
+        let speechRate = parseFloat(localStorage.getItem('speechRate') || '0.85');
+
+        // Инициализация слайдера скорости
+        const speedSlider = document.getElementById('speed-slider');
+        const speedValue = document.getElementById('speed-value');
+        speedSlider.value = speechRate;
+        speedValue.textContent = speechRate.toFixed(1) + 'x';
+        speedSlider.addEventListener('input', () => {
+            speechRate = parseFloat(speedSlider.value);
+            speedValue.textContent = speechRate.toFixed(1) + 'x';
+            localStorage.setItem('speechRate', speechRate);
+        });
 
         // Переключение вкладок
         document.querySelectorAll('.tab').forEach(tab => {
@@ -615,7 +700,9 @@
             return words.map(word => {
                 const cleanWord = word.replace(/[.,!?¿¡;:()"']/g, '');
                 if (cleanWord.length > 0) {
-                    return `<span class="word" data-word="${cleanWord}" role="button" tabindex="0">${word}</span>`;
+                    const inDict = dictionary.some(e => e.word.toLowerCase() === cleanWord.toLowerCase());
+                    const cls = inDict ? 'word in-dictionary' : 'word';
+                    return `<span class="${cls}" data-word="${cleanWord}" role="button" tabindex="0">${word}</span>`;
                 }
                 return word;
             }).join(' ');
@@ -661,7 +748,8 @@
                 dictionary.push(currentWordData);
                 localStorage.setItem('dictionary', JSON.stringify(dictionary));
                 document.getElementById('word-popup').classList.remove('active');
-                alert('Слово добавлено в словарь');
+                // Перерисовываем текст, чтобы оранжевым выделилось добавленное слово
+                if (translatedSentences.length > 0) renderTranslation();
             }
         });
 
@@ -748,9 +836,9 @@
             }
             
             // Настройки для более естественного звучания
-            currentUtterance.rate = 0.85; // чуть медленнее для лучшего понимания
-            currentUtterance.pitch = 1.0; // нормальная высота
-            currentUtterance.volume = 1.0; // полная громкость
+            currentUtterance.rate = speechRate;
+            currentUtterance.pitch = 1.0;
+            currentUtterance.volume = 1.0;
             
             // События для управления кнопками
             currentUtterance.onstart = () => {
@@ -831,7 +919,7 @@
                 utterance.voice = selectedVoice;
             }
             
-            utterance.rate = 0.85;
+            utterance.rate = speechRate;
             utterance.pitch = 1.0;
             utterance.volume = 1.0;
             
