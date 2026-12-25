@@ -36,8 +36,8 @@
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
             line-height: 1.6;
-            background: #f5f5f5;
-            color: #333;
+            background: #1e1e1e;
+            color: #d4d4d4;
         }
 
         .container {
@@ -47,8 +47,8 @@
         }
 
         header {
-            background: white;
-            border-bottom: 1px solid #e0e0e0;
+            background: #2d2d2d;
+            border-bottom: 1px solid #3e3e3e;
             margin-bottom: 30px;
         }
 
@@ -56,12 +56,20 @@
             padding: 20px;
             font-size: 24px;
             font-weight: 600;
+            color: #d4d4d4;
         }
 
         .tabs {
             display: flex;
             gap: 0;
-            border-bottom: 1px solid #e0e0e0;
+            border-bottom: 1px solid #3e3e3e;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none;
         }
 
         .tab {
@@ -70,24 +78,26 @@
             border: none;
             cursor: pointer;
             font-size: 15px;
-            color: #666;
+            color: #999;
             border-bottom: 2px solid transparent;
             transition: all 0.2s;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .tab:hover {
-            color: #333;
-            background: #f9f9f9;
+            color: #d4d4d4;
+            background: #3e3e3e;
         }
 
         .tab:focus-visible {
-            outline: 2px solid #2563eb;
+            outline: 2px solid #ff8c42;
             outline-offset: -2px;
         }
 
         .tab.active {
-            color: #2563eb;
-            border-bottom-color: #2563eb;
+            color: #ff8c42;
+            border-bottom-color: #ff8c42;
         }
 
         .tab-content {
@@ -106,10 +116,12 @@
             width: 100%;
             min-height: 150px;
             padding: 15px;
-            border: 1px solid #ddd;
+            border: 1px solid #3e3e3e;
             border-radius: 6px;
             font-size: 15px;
             font-family: inherit;
+            background: #252525;
+            color: #d4d4d4;
             resize: vertical;
         }
 
@@ -119,15 +131,15 @@
         }
 
         textarea:focus-visible {
-            outline: 2px solid #2563eb;
+            outline: 2px solid #ff8c42;
             outline-offset: 2px;
-            border-color: #2563eb;
+            border-color: #ff8c42;
         }
 
         .button {
             padding: 10px 20px;
-            background: #2563eb;
-            color: white;
+            background: #ff8c42;
+            color: #1e1e1e;
             border: none;
             border-radius: 6px;
             font-size: 15px;
@@ -136,21 +148,23 @@
         }
 
         .button:hover {
-            background: #1d4ed8;
+            background: #ff9d5c;
         }
 
         .button:focus-visible {
-            outline: 2px solid #2563eb;
+            outline: 2px solid #ff8c42;
             outline-offset: 2px;
         }
 
         .button:disabled {
-            background: #64748b;
+            background: #4a4a4a;
+            color: #888;
             cursor: not-allowed;
         }
 
         .button-secondary {
-            background: #64748b;
+            background: #4a4a4a;
+            color: #d4d4d4;
         }
 
         .button-secondary:hover {
@@ -173,27 +187,27 @@
             grid-template-columns: 1fr 1fr;
             gap: 20px;
             padding: 15px;
-            border-bottom: 1px solid #e5e7eb;
+            border-bottom: 1px solid #3e3e3e;
         }
 
         .sentence-pair:hover {
-            background: #f9fafb;
+            background: #353535;
         }
 
         .sentence-pair.dialogue-1 {
-            background: #fef3c7;
+            background: #3a3020;
         }
 
         .sentence-pair.dialogue-2 {
-            background: #dbeafe;
+            background: #1f2f3a;
         }
 
         .sentence-pair.dialogue-1:hover {
-            background: #fde68a;
+            background: #4a3828;
         }
 
         .sentence-pair.dialogue-2:hover {
-            background: #bfdbfe;
+            background: #2a3a48;
         }
 
         .spanish-text {
@@ -202,7 +216,7 @@
 
         .russian-text {
             font-size: 16px;
-            color: #595959;
+            color: #a8a8a8;
         }
 
         .word {
@@ -212,12 +226,12 @@
         }
 
         .word:hover {
-            background: #fef08a;
+            background: #3e3020;
             border-radius: 3px;
         }
 
         .word:focus-visible {
-            outline: 2px solid #2563eb;
+            outline: 2px solid #ff8c42;
             outline-offset: 1px;
             border-radius: 3px;
         }
@@ -225,13 +239,15 @@
         .word-popup {
             display: none;
             position: fixed;
-            background: white;
-            border: 1px solid #ddd;
+            background: #2d2d2d;
+            border: 1px solid #3e3e3e;
             border-radius: 8px;
             padding: 15px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
             z-index: 1000;
-            max-width: 300px;
+            max-width: min(300px, calc(100vw - 32px));
+            left: 50%;
+            transform: translateX(-50%);
         }
 
         .word-popup.active {
@@ -327,7 +343,7 @@
         .empty-state {
             text-align: center;
             padding: 60px 20px;
-            color: #64748b;
+            color: #888;
         }
 
         .empty-state-icon {
@@ -556,7 +572,6 @@
             const popup = document.getElementById('word-popup');
             const rect = element.getBoundingClientRect();
 
-            popup.style.left = `${rect.left}px`;
             popup.style.top = `${rect.bottom + 5}px`;
             popup.classList.add('active');
 
@@ -577,7 +592,9 @@
         });
 
         document.addEventListener('keydown', async (e) => {
-            if (e.target.classList.contains('word') && (e.key === 'Enter' || e.key === ' ')) {
+            if (e.key === 'Escape') {
+                document.getElementById('word-popup').classList.remove('active');
+            } else if (e.target.classList.contains('word') && (e.key === 'Enter' || e.key === ' ')) {
                 e.preventDefault();
                 await showWordPopup(e.target);
             }
