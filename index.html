@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Изучение испанского</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        .error-message {
+            padding: 15px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            color: #991b1b;
+            margin-top: 15px;
+        }
+
+        .error-message-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.6;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            padding: 20px;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            color: #333;
+            background: #f9f9f9;
+        }
+
+        .tab:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: -2px;
+        }
+
+        .tab.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 15px;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        textarea:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 2px;
+            border-color: #2563eb;
+        }
+
+        .button {
+            padding: 10px 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .button:hover {
+            background: #1d4ed8;
+        }
+
+        .button:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 2px;
+        }
+
+        .button:disabled {
+            background: #64748b;
+            cursor: not-allowed;
+        }
+
+        .button-secondary {
+            background: #64748b;
+        }
+
+        .button-secondary:hover {
+            background: #475569;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .translation-container {
+            margin-top: 30px;
+        }
+
+        .sentence-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 15px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .sentence-pair:hover {
+            background: #f9fafb;
+        }
+
+        .sentence-pair.dialogue-1 {
+            background: #fef3c7;
+        }
+
+        .sentence-pair.dialogue-2 {
+            background: #dbeafe;
+        }
+
+        .sentence-pair.dialogue-1:hover {
+            background: #fde68a;
+        }
+
+        .sentence-pair.dialogue-2:hover {
+            background: #bfdbfe;
+        }
+
+        .spanish-text {
+            font-size: 16px;
+        }
+
+        .russian-text {
+            font-size: 16px;
+            color: #595959;
+        }
+
+        .word {
+            cursor: pointer;
+            padding: 2px 0;
+            transition: background 0.2s;
+        }
+
+        .word:hover {
+            background: #fef08a;
+            border-radius: 3px;
+        }
+
+        .word:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 1px;
+            border-radius: 3px;
+        }
+
+        .word-popup {
+            display: none;
+            position: fixed;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        .word-popup.active {
+            display: block;
+        }
+
+        .word-popup-header {
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .word-popup-translation {
+            color: #595959;
+            margin-bottom: 12px;
+        }
+
+        .saved-text-item {
+            padding: 15px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .saved-text-item:hover {
+            border-color: #2563eb;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .saved-text-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .saved-text-preview {
+            color: #595959;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .saved-text-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .saved-text-actions button {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        .dictionary-word {
+            padding: 15px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .dictionary-word-content {
+            flex: 1;
+        }
+
+        .dictionary-word-spanish {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .dictionary-word-russian {
+            color: #595959;
+            font-size: 14px;
+        }
+
+        .dictionary-word-remove {
+            padding: 6px 12px;
+            font-size: 13px;
+            background: #ef4444;
+        }
+
+        .dictionary-word-remove:hover {
+            background: #dc2626;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #64748b;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .sentence-pair {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .container {
+                padding: 10px;
+            }
+
+            .tab {
+                padding: 12px 15px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Изучение испанского</h1>
+            <div class="tabs">
+                <button class="tab active" data-tab="translation">Параллельный перевод</button>
+                <button class="tab" data-tab="saved">Сохраненные тексты</button>
+                <button class="tab" data-tab="dictionary">Словарь</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="translation-tab" class="tab-content active">
+            <textarea id="spanish-input" placeholder="Вставьте текст на испанском..."></textarea>
+            <div class="controls">
+                <button class="button" id="translate-btn">Перевести</button>
+                <button class="button button-secondary" id="generate-audio-btn" disabled>Генерировать аудио</button>
+                <button class="button button-secondary" id="save-text-btn" disabled>Сохранить текст</button>
+            </div>
+            <div id="translation-result" class="translation-container"></div>
+        </div>
+
+        <div id="saved-tab" class="tab-content">
+            <div id="saved-texts-list"></div>
+        </div>
+
+        <div id="dictionary-tab" class="tab-content">
+            <div id="dictionary-list"></div>
+        </div>
+    </main>
+
+    <div class="word-popup" id="word-popup">
+        <div class="word-popup-header" id="popup-word"></div>
+        <div class="word-popup-translation" id="popup-translation">Загрузка...</div>
+        <button class="button" id="add-to-dictionary-btn">Добавить в словарь</button>
+    </div>
+
+    <script>
+        const API_KEY = 'YOUR_GOOGLE_TRANSLATE_API_KEY';
+        let currentText = '';
+        let translatedSentences = [];
+        let dictionary = JSON.parse(localStorage.getItem('dictionary') || '[]');
+        let savedTexts = JSON.parse(localStorage.getItem('savedTexts') || '[]');
+        let currentWordData = null;
+
+        // Переключение вкладок
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabName = tab.dataset.tab;
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(`${tabName}-tab`).classList.add('active');
+                
+                if (tabName === 'saved') loadSavedTexts();
+                if (tabName === 'dictionary') loadDictionary();
+            });
+        });
+
+        // Очистка текста от не-испанских слов
+        function cleanSpanishText(text) {
+            return text.replace(/[^a-záéíóúüñA-ZÁÉÍÓÚÜÑ\s,.!?¿¡;:()"'\-—]/g, '');
+        }
+
+        // Разбиение на предложения
+        function splitIntoSentences(text) {
+            return text.match(/[^.!?]+[.!?]+/g) || [text];
+        }
+
+        // Определение диалогов
+        function detectDialogue(sentence) {
+            if (sentence.includes('—') || sentence.includes('-') || sentence.match(/^[«"']|[«"']$/)) {
+                return true;
+            }
+            return false;
+        }
+
+        // Перевод через Foxx AI API
+        async function translateText(text, fromLang = 'es', toLang = 'ru') {
+            const response = await fetch('/api/translate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text, fromLang, toLang })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            if (data.error) {
+                throw new Error(data.error);
+            }
+            
+            return data.translation;
+        }
+
+        // Перевод слова
+        async function translateWord(word) {
+            const response = await fetch('/api/translate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: word, fromLang: 'es', toLang: 'ru', isWord: true })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            if (data.error) {
+                throw new Error(data.error);
+            }
+            
+            return data.translation;
+        }
+
+        // Обработка перевода
+        document.getElementById('translate-btn').addEventListener('click', async () => {
+            const input = document.getElementById('spanish-input').value.trim();
+            if (!input) return;
+
+            currentText = cleanSpanishText(input);
+            const sentences = splitIntoSentences(currentText);
+            const resultContainer = document.getElementById('translation-result');
+            resultContainer.innerHTML = '<p>Перевод...</p>';
+
+            try {
+                translatedSentences = [];
+                let dialogueCounter = 0;
+                let lastWasDialogue = false;
+
+                for (const sentence of sentences) {
+                    const isDialogue = detectDialogue(sentence);
+                    if (isDialogue && !lastWasDialogue) {
+                        dialogueCounter++;
+                    }
+                    lastWasDialogue = isDialogue;
+
+                    const translation = await translateText(sentence.trim());
+                    translatedSentences.push({
+                        spanish: sentence.trim(),
+                        russian: translation,
+                        isDialogue: isDialogue,
+                        dialogueColor: isDialogue ? (dialogueCounter % 2 === 1 ? 1 : 2) : 0
+                    });
+                }
+
+                renderTranslation();
+                document.getElementById('generate-audio-btn').disabled = false;
+                document.getElementById('save-text-btn').disabled = false;
+            } catch (error) {
+                console.error('Translation error:', error);
+                resultContainer.innerHTML = `
+                    <div class="error-message">
+                        <div class="error-message-title">Ошибка перевода</div>
+                        <div>Не удалось перевести текст. Проверьте подключение к интернету или настройки API.</div>
+                    </div>
+                `;
+            }
+        });
+
+        // Рендеринг перевода
+        function renderTranslation() {
+            const resultContainer = document.getElementById('translation-result');
+            resultContainer.innerHTML = '';
+
+            translatedSentences.forEach((pair, index) => {
+                const div = document.createElement('div');
+                div.className = `sentence-pair${pair.isDialogue ? ' dialogue-' + pair.dialogueColor : ''}`;
+
+                const spanishDiv = document.createElement('div');
+                spanishDiv.className = 'spanish-text';
+                spanishDiv.innerHTML = makeWordsClickable(pair.spanish);
+
+                const russianDiv = document.createElement('div');
+                russianDiv.className = 'russian-text';
+                russianDiv.textContent = pair.russian;
+
+                div.appendChild(spanishDiv);
+                div.appendChild(russianDiv);
+                resultContainer.appendChild(div);
+            });
+        }
+
+        // Делаем слова кликабельными
+        function makeWordsClickable(sentence) {
+            const words = sentence.split(/\s+/);
+            return words.map(word => {
+                const cleanWord = word.replace(/[.,!?¿¡;:()"']/g, '');
+                if (cleanWord.length > 0) {
+                    return `<span class="word" data-word="${cleanWord}" role="button" tabindex="0">${word}</span>`;
+                }
+                return word;
+            }).join(' ');
+        }
+
+        // Клик по слову
+        async function showWordPopup(element) {
+            const word = element.dataset.word;
+            const popup = document.getElementById('word-popup');
+            const rect = element.getBoundingClientRect();
+
+            popup.style.left = `${rect.left}px`;
+            popup.style.top = `${rect.bottom + 5}px`;
+            popup.classList.add('active');
+
+            document.getElementById('popup-word').textContent = word;
+            document.getElementById('popup-translation').textContent = 'Загрузка...';
+
+            const translation = await translateWord(word);
+            document.getElementById('popup-translation').textContent = translation;
+            currentWordData = { spanish: word, russian: translation };
+        }
+
+        document.addEventListener('click', async (e) => {
+            if (e.target.classList.contains('word')) {
+                await showWordPopup(e.target);
+            } else if (!e.target.closest('.word-popup')) {
+                document.getElementById('word-popup').classList.remove('active');
+            }
+        });
+
+        document.addEventListener('keydown', async (e) => {
+            if (e.target.classList.contains('word') && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                await showWordPopup(e.target);
+            }
+        });
+
+        // Добавление в словарь
+        document.getElementById('add-to-dictionary-btn').addEventListener('click', () => {
+            if (currentWordData && !dictionary.find(w => w.spanish === currentWordData.spanish)) {
+                dictionary.push(currentWordData);
+                localStorage.setItem('dictionary', JSON.stringify(dictionary));
+                document.getElementById('word-popup').classList.remove('active');
+                alert('Слово добавлено в словарь');
+            }
+        });
+
+        // Генерация аудио
+        document.getElementById('generate-audio-btn').addEventListener('click', () => {
+            if (!currentText) return;
+            
+            // Используем Web Speech API
+            const utterance = new SpeechSynthesisUtterance(currentText);
+            utterance.lang = 'es-ES';
+            utterance.rate = 0.9;
+            speechSynthesis.speak(utterance);
+        });
+
+        // Сохранение текста
+        document.getElementById('save-text-btn').addEventListener('click', () => {
+            if (!currentText || translatedSentences.length === 0) return;
+
+            const title = prompt('Название текста:');
+            if (!title) return;
+
+            savedTexts.push({
+                id: Date.now(),
+                title: title,
+                spanish: currentText,
+                sentences: translatedSentences,
+                date: new Date().toISOString()
+            });
+
+            localStorage.setItem('savedTexts', JSON.stringify(savedTexts));
+            alert('Текст сохранен');
+        });
+
+        // Загрузка сохраненных текстов
+        function loadSavedTexts() {
+            const container = document.getElementById('saved-texts-list');
+            
+            if (savedTexts.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📚</div><div>Нет сохраненных текстов</div></div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            savedTexts.forEach(text => {
+                const div = document.createElement('div');
+                div.className = 'saved-text-item';
+                div.innerHTML = `
+                    <div class="saved-text-title">${text.title}</div>
+                    <div class="saved-text-preview">${text.spanish.substring(0, 100)}...</div>
+                    <div class="saved-text-actions">
+                        <button class="button" onclick="loadSavedText(${text.id})">Открыть</button>
+                        <button class="button button-secondary dictionary-word-remove" onclick="deleteSavedText(${text.id})">Удалить</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Загрузка сохраненного текста
+        window.loadSavedText = function(id) {
+            const text = savedTexts.find(t => t.id === id);
+            if (!text) return;
+
+            currentText = text.spanish;
+            translatedSentences = text.sentences;
+            document.getElementById('spanish-input').value = text.spanish;
+            
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelector('[data-tab="translation"]').classList.add('active');
+            document.getElementById('translation-tab').classList.add('active');
+
+            renderTranslation();
+            document.getElementById('generate-audio-btn').disabled = false;
+            document.getElementById('save-text-btn').disabled = false;
+        };
+
+        // Удаление сохраненного текста
+        window.deleteSavedText = function(id) {
+            if (!confirm('Удалить этот текст?')) return;
+            savedTexts = savedTexts.filter(t => t.id !== id);
+            localStorage.setItem('savedTexts', JSON.stringify(savedTexts));
+            loadSavedTexts();
+        };
+
+        // Загрузка словаря
+        function loadDictionary() {
+            const container = document.getElementById('dictionary-list');
+            
+            if (dictionary.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📖</div><div>Словарь пуст</div></div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            dictionary.forEach((word, index) => {
+                const div = document.createElement('div');
+                div.className = 'dictionary-word';
+                div.innerHTML = `
+                    <div class="dictionary-word-content">
+                        <div class="dictionary-word-spanish">${word.spanish}</div>
+                        <div class="dictionary-word-russian">${word.russian}</div>
+                    </div>
+                    <button class="button dictionary-word-remove" onclick="removeFromDictionary(${index})">Удалить</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Удаление из словаря
+        window.removeFromDictionary = function(index) {
+            dictionary.splice(index, 1);
+            localStorage.setItem('dictionary', JSON.stringify(dictionary));
+            loadDictionary();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: spanish-translator
+    runtime: node
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: YANDEX_API_KEY
+        sync: false
+      - key: YANDEX_FOLDER_ID
+        value: b1gmirbahpku8oif146k
+      - key: PORT
+        value: 10000
