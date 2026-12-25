@@ -210,63 +210,26 @@
             outline-offset: 2px;
         }
 
-        .speed-control {
+        .speed-selector {
             display: flex;
             align-items: center;
             gap: 8px;
-            margin-left: auto;
         }
 
-        .speed-control label {
+        .speed-selector label {
             font-size: 14px;
             color: #b8b8b8;
         }
 
         .speed-slider {
-            -webkit-appearance: none;
-            appearance: none;
             width: 120px;
-            height: 6px;
-            background: #3e3e3e;
-            border-radius: 3px;
-            outline: none;
-            cursor: pointer;
-        }
-
-        .speed-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 16px;
-            height: 16px;
-            background: #ff8c42;
-            border-radius: 50%;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-
-        .speed-slider::-webkit-slider-thumb:hover {
-            background: #ff9d5c;
-        }
-
-        .speed-slider::-moz-range-thumb {
-            width: 16px;
-            height: 16px;
-            background: #ff8c42;
-            border-radius: 50%;
-            cursor: pointer;
-            border: none;
-            transition: background 0.2s;
-        }
-
-        .speed-slider::-moz-range-thumb:hover {
-            background: #ff9d5c;
+            accent-color: #ff8c42;
         }
 
         .speed-value {
             font-size: 14px;
             color: #d4d4d4;
-            min-width: 45px;
-            text-align: right;
+            min-width: 40px;
         }
 
         .translation-container {
@@ -339,10 +302,6 @@
             border-bottom: 1px dotted #ff8c42;
         }
 
-        .word.in-dictionary:hover {
-            background: #3e2a10;
-        }
-
         .word:focus-visible {
             outline: 2px solid #ff8c42;
             outline-offset: 1px;
@@ -374,7 +333,7 @@
         }
 
         .word-popup-translation {
-            color: #595959;
+            color: #aaa;
             margin-bottom: 12px;
         }
 
@@ -456,7 +415,7 @@
         .empty-state {
             text-align: center;
             padding: 60px 20px;
-            color: #888;
+            color: #aaa;
         }
 
         .empty-state-icon {
@@ -502,16 +461,16 @@
                 <button class="button button-secondary" id="stop-audio-btn" disabled>Остановить</button>
                 <button class="button button-secondary" id="pause-audio-btn" disabled>Пауза</button>
                 <button class="button button-secondary" id="save-text-btn" disabled>Сохранить текст</button>
+                <div class="speed-selector">
+                    <label for="speed-slider">Скорость:</label>
+                    <input type="range" id="speed-slider" class="speed-slider" min="0.5" max="2" step="0.1" value="0.85">
+                    <span class="speed-value" id="speed-value">0.8x</span>
+                </div>
                 <div class="voice-selector">
                     <label for="voice-select">Голос:</label>
                     <select id="voice-select" class="voice-select">
                         <option value="">Загрузка...</option>
                     </select>
-                </div>
-                <div class="speed-control">
-                    <label for="speed-slider">Скорость:</label>
-                    <input type="range" id="speed-slider" class="speed-slider" min="0.5" max="2" step="0.1" value="0.85">
-                    <span id="speed-value" class="speed-value">0.85x</span>
                 </div>
             </div>
             <div id="translation-result" class="translation-container"></div>
@@ -533,24 +492,12 @@
     </div>
 
     <script>
-        const API_KEY = 'YOUR_GOOGLE_TRANSLATE_API_KEY';
         let currentText = '';
         let translatedSentences = [];
         let dictionary = JSON.parse(localStorage.getItem('dictionary') || '[]');
         let savedTexts = JSON.parse(localStorage.getItem('savedTexts') || '[]');
         let currentWordData = null;
         let speechRate = parseFloat(localStorage.getItem('speechRate') || '0.85');
-
-        // Инициализация слайдера скорости
-        const speedSlider = document.getElementById('speed-slider');
-        const speedValue = document.getElementById('speed-value');
-        speedSlider.value = speechRate;
-        speedValue.textContent = speechRate.toFixed(1) + 'x';
-        speedSlider.addEventListener('input', () => {
-            speechRate = parseFloat(speedSlider.value);
-            speedValue.textContent = speechRate.toFixed(1) + 'x';
-            localStorage.setItem('speechRate', speechRate);
-        });
 
         // Переключение вкладок
         document.querySelectorAll('.tab').forEach(tab => {
@@ -564,6 +511,19 @@
                 if (tabName === 'saved') loadSavedTexts();
                 if (tabName === 'dictionary') loadDictionary();
             });
+        });
+
+        // Слайдер скорости
+        const speedSlider = document.getElementById('speed-slider');
+        const speedValue = document.getElementById('speed-value');
+        
+        speedSlider.value = speechRate;
+        speedValue.textContent = speechRate.toFixed(1) + 'x';
+        
+        speedSlider.addEventListener('input', (e) => {
+            speechRate = parseFloat(e.target.value);
+            speedValue.textContent = speechRate.toFixed(1) + 'x';
+            localStorage.setItem('speechRate', speechRate.toString());
         });
 
         // Очистка текста от не-испанских слов
@@ -663,7 +623,7 @@
                 resultContainer.innerHTML = `
                     <div class="error-message">
                         <div class="error-message-title">Ошибка перевода</div>
-                        <div>Не удалось перевести текст. Проверьте подключение к интернету или настройки API.</div>
+                        <div>${error.message || 'Не удалось перевести текст.'}</div>
                     </div>
                 `;
             }
@@ -694,15 +654,17 @@
             });
         }
 
-        // Делаем слова кликабельными
+        // Делаем слова кликабельными с подсветкой из словаря
         function makeWordsClickable(sentence) {
             const words = sentence.split(/\s+/);
             return words.map(word => {
                 const cleanWord = word.replace(/[.,!?¿¡;:()"']/g, '');
                 if (cleanWord.length > 0) {
-                    const inDict = dictionary.some(e => e.word.toLowerCase() === cleanWord.toLowerCase());
-                    const cls = inDict ? 'word in-dictionary' : 'word';
-                    return `<span class="${cls}" data-word="${cleanWord}" role="button" tabindex="0">${word}</span>`;
+                    const isInDictionary = dictionary.some(entry => 
+                        entry.spanish.toLowerCase() === cleanWord.toLowerCase()
+                    );
+                    const wordClass = 'word' + (isInDictionary ? ' in-dictionary' : '');
+                    return `<span class="${wordClass}" data-word="${cleanWord}" role="button" tabindex="0">${word}</span>`;
                 }
                 return word;
             }).join(' ');
@@ -748,8 +710,8 @@
                 dictionary.push(currentWordData);
                 localStorage.setItem('dictionary', JSON.stringify(dictionary));
                 document.getElementById('word-popup').classList.remove('active');
-                // Перерисовываем текст, чтобы оранжевым выделилось добавленное слово
-                if (translatedSentences.length > 0) renderTranslation();
+                renderTranslation(); // Обновляем подсветку
+                alert('Слово добавлено в словарь');
             }
         });
 
