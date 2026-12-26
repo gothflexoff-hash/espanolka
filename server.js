@@ -475,7 +475,7 @@ app.post('/api/speak', async (req, res) => {
                 audio_format: 'mp3',
                 model: 'simba-3.5',
                 options: {
-                    text_normalization: true
+                    text_normalization: false
                 }
             })
         });
