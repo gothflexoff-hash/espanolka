@@ -442,20 +442,20 @@ app.post('/api/speak', async (req, res) => {
         }
         
         // Выбираем голос в зависимости от языка
+        // Speechify voice IDs are lowercase English names
         const voiceMap = {
-            'es': 'Geffen', // Испанский голос
-            'ru': 'Dominic', // Русский голос
-            'en': 'Harper'
+            'es': 'alfonso', // Испанский голос
+            'ru': 'ivan', // Русский голос
+            'en': 'harper'
         };
         
         const voiceId = voiceMap[lang] || 'Geffen';
         
-        const response = await fetch('https://api.speechify.ai/v1/audio/stream', {
+        const response = await fetch('https://api.speechify.ai/v1/audio/speech', {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${apiKey}`,
-                'Content-Type': 'application/json',
-                'Accept': 'audio/mpeg'
+                'Content-Type': 'application/json'
             },
             body: JSON.stringify({
                 input: text,
@@ -471,14 +471,18 @@ app.post('/api/speak', async (req, res) => {
             throw new Error('Speechify API error');
         }
         
-        // Получаем поток аудио
-        const audioStream = response.body;
+        // Speechify returns JSON with base64 audio_data
+        const data = await response.json();
+        
+        if (!data.audio_data) {
+            throw new Error('No audio_data in Speechify response');
+        }
+        
+        // Convert base64 to buffer
+        const audioBuffer = Buffer.from(data.audio_data, 'base64');
         
         res.set('Content-Type', 'audio/mpeg');
-        res.set('Transfer-Encoding', 'chunked');
-        
-        // Проксируем поток клиенту
-        audioStream.pipe(res);
+        res.send(audioBuffer);
         
     } catch (error) {
         console.error('Speak error:', error);
