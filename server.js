@@ -427,6 +427,65 @@ app.get('/api/random-text', async (req, res) => {
     }
 });
 
+// Озвучивание текста через Speechify TTS
+app.post('/api/speak', async (req, res) => {
+    try {
+        const { text, lang = 'es' } = req.body;
+        
+        if (!text) {
+            return res.status(400).json({ error: 'Text is required' });
+        }
+        
+        const apiKey = process.env.SPEECHIFY_API_KEY;
+        if (!apiKey) {
+            return res.status(500).json({ error: 'Speechify API key not configured' });
+        }
+        
+        // Выбираем голос в зависимости от языка
+        const voiceMap = {
+            'es': 'Geffen', // Испанский голос
+            'ru': 'Dominic', // Русский голос
+            'en': 'Harper'
+        };
+        
+        const voiceId = voiceMap[lang] || 'Geffen';
+        
+        const response = await fetch('https://api.speechify.ai/v1/audio/stream', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json',
+                'Accept': 'audio/mpeg'
+            },
+            body: JSON.stringify({
+                input: text,
+                voice_id: voiceId,
+                audio_format: 'mp3',
+                model: 'simba-3.5'
+            })
+        });
+        
+        if (!response.ok) {
+            const errorData = await response.text();
+            console.error('Speechify API error:', errorData);
+            throw new Error('Speechify API error');
+        }
+        
+        // Получаем поток аудио
+        const audioStream = response.body;
+        
+        res.set('Content-Type', 'audio/mpeg');
+        res.set('Transfer-Encoding', 'chunked');
+        
+        // Проксируем поток клиенту
+        audioStream.pipe(res);
+        
+    } catch (error) {
+        console.error('Speak error:', error);
+        res.status(500).json({ error: 'Speech synthesis failed', message: error.message });
+    }
+});
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running at http://localhost:${PORT}`);
 });

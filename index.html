@@ -509,10 +509,8 @@
                     <span class="speed-value" id="speed-value">0.8x</span>
                 </div>
                 <div class="voice-selector">
-                    <label for="voice-select">Голос:</label>
-                    <select id="voice-select" class="voice-select">
-                        <option value="">Загрузка...</option>
-                    </select>
+                    <label>Голос:</label>
+                    <span style="color: #888; font-size: 14px;">Speechify TTS</span>
                 </div>
             </div>
             <div id="translation-result" class="translation-container"></div>
@@ -832,124 +830,99 @@
             }
         });
 
-        // Загрузка голосов в селектор
-        function loadVoices() {
-            const voices = speechSynthesis.getVoices();
-            const spanishVoices = voices.filter(voice => 
-                voice.lang.startsWith('es') || voice.lang.startsWith('spa')
-            );
-            
-            const select = document.getElementById('voice-select');
-            select.innerHTML = '';
-            
-            if (spanishVoices.length === 0) {
-                select.innerHTML = '<option value="">Испанские голоса не найдены</option>';
-                return;
-            }
-            
-            // Добавляем голоса в селектор с информацией
-            spanishVoices.forEach((voice) => {
-                const option = document.createElement('option');
-                option.value = voice.name;
-                const service = voice.localService ? 'локальный' : 'online';
-                option.textContent = `${voice.name} (${voice.lang}, ${service})`;
-                select.appendChild(option);
-            });
-            
-            // Загружаем сохраненный выбор
-            const savedVoice = localStorage.getItem('selectedVoice');
-            if (savedVoice) {
-                const option = Array.from(select.options).find(opt => opt.value === savedVoice);
-                if (option) {
-                    select.value = savedVoice;
-                }
-            }
-        }
-
-        // Загружаем голоса при загрузке страницы и при их изменении
-        loadVoices();
-        speechSynthesis.onvoiceschanged = loadVoices;
-
-        // Сохраняем выбор голоса
-        document.getElementById('voice-select').addEventListener('change', (e) => {
-            if (e.target.value) {
-                localStorage.setItem('selectedVoice', e.target.value);
-            }
-        });
-
         // Переменные для управления воспроизведением
         let isPlaying = false;
         let isPaused = false;
-        let currentUtterance = null;
 
-        // Генерация аудио
-        document.getElementById('generate-audio-btn').addEventListener('click', () => {
+        // Генерация аудио через Speechify
+        let audioElement = null;
+        document.getElementById('generate-audio-btn').addEventListener('click', async () => {
             if (!currentText) return;
             
-            // Останавливаем предыдущую озвучку
-            speechSynthesis.cancel();
-            
-            const voices = speechSynthesis.getVoices();
-            const spanishVoices = voices.filter(voice => 
-                voice.lang.startsWith('es') || voice.lang.startsWith('spa')
-            );
-            
-            // Получаем выбранный голос из селектора
-            const select = document.getElementById('voice-select');
-            let selectedVoice = null;
-            
-            if (select.value) {
-                selectedVoice = spanishVoices.find(v => v.name === select.value);
+            try {
+                // Показываем состояние загрузки
+                document.getElementById('generate-audio-btn').disabled = true;
+                document.getElementById('generate-audio-btn').textContent = 'Генерирую...';
+                
+                // Запрашиваем аудио у Speechify
+                const response = await fetch('/api/speak', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: currentText,
+                        lang: 'es'
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to generate audio');
+                }
+                
+                const blob = await response.blob();
+                const audioUrl = URL.createObjectURL(blob);
+                
+                // Останавливаем предыдущую озвучку
+                if (audioElement) {
+                    audioElement.pause();
+                    audioElement.currentTime = 0;
+                }
+                
+                // Создаем новый аудио элемент
+                audioElement = new Audio(audioUrl);
+                audioElement.playbackRate = speechRate;
+                
+                // Управление кнопками
+                audioElement.onplay = () => {
+                    isPlaying = true;
+                    isPaused = false;
+                    document.getElementById('stop-audio-btn').disabled = false;
+                    document.getElementById('pause-audio-btn').disabled = false;
+                    document.getElementById('pause-audio-btn').textContent = 'Пауза';
+                };
+                
+                audioElement.onpause = () => {
+                    isPlaying = false;
+                    isPaused = true;
+                    document.getElementById('pause-audio-btn').textContent = 'Продолжить';
+                };
+                
+                audioElement.onended = () => {
+                    isPlaying = false;
+                    isPaused = false;
+                    document.getElementById('stop-audio-btn').disabled = true;
+                    document.getElementById('pause-audio-btn').disabled = true;
+                    document.getElementById('pause-audio-btn').textContent = 'Пауза';
+                    URL.revokeObjectURL(audioUrl);
+                };
+                
+                audioElement.onerror = () => {
+                    console.error('Audio playback error');
+                    isPlaying = false;
+                    isPaused = false;
+                    document.getElementById('stop-audio-btn').disabled = true;
+                    document.getElementById('pause-audio-btn').disabled = true;
+                    document.getElementById('pause-audio-btn').textContent = 'Пауза';
+                };
+                
+                await audioElement.play();
+                
+            } catch (error) {
+                console.error('Audio generation error:', error);
+                alert('Ошибка при генерации аудио');
+            } finally {
+                document.getElementById('generate-audio-btn').disabled = false;
+                document.getElementById('generate-audio-btn').textContent = 'Генерировать аудио';
             }
-            
-            // Если голос не выбран или не найден, используем первый доступный
-            if (!selectedVoice && spanishVoices.length > 0) {
-                selectedVoice = spanishVoices[0];
-            }
-            
-            currentUtterance = new SpeechSynthesisUtterance(currentText);
-            currentUtterance.lang = 'es-ES';
-            
-            if (selectedVoice) {
-                currentUtterance.voice = selectedVoice;
-            }
-            
-            // Настройки для более естественного звучания
-            currentUtterance.rate = speechRate;
-            currentUtterance.pitch = 1.0;
-            currentUtterance.volume = 1.0;
-            
-            // События для управления кнопками
-            currentUtterance.onstart = () => {
-                isPlaying = true;
-                isPaused = false;
-                document.getElementById('stop-audio-btn').disabled = false;
-                document.getElementById('pause-audio-btn').disabled = false;
-                document.getElementById('pause-audio-btn').textContent = 'Пауза';
-            };
-            
-            currentUtterance.onend = () => {
-                isPlaying = false;
-                isPaused = false;
-                document.getElementById('stop-audio-btn').disabled = true;
-                document.getElementById('pause-audio-btn').disabled = true;
-                document.getElementById('pause-audio-btn').textContent = 'Пауза';
-            };
-            
-            currentUtterance.onerror = () => {
-                isPlaying = false;
-                isPaused = false;
-                document.getElementById('stop-audio-btn').disabled = true;
-                document.getElementById('pause-audio-btn').disabled = true;
-                document.getElementById('pause-audio-btn').textContent = 'Пауза';
-            };
-            
-            speechSynthesis.speak(currentUtterance);
         });
 
         // Остановка аудио
         document.getElementById('stop-audio-btn').addEventListener('click', () => {
-            speechSynthesis.cancel();
+            if (audioElement) {
+                audioElement.pause();
+                audioElement.currentTime = 0;
+            }
             isPlaying = false;
             isPaused = false;
             document.getElementById('stop-audio-btn').disabled = true;
@@ -959,75 +932,80 @@
 
         // Пауза/Продолжить
         document.getElementById('pause-audio-btn').addEventListener('click', () => {
+            if (!audioElement) return;
+            
             if (isPaused) {
-                speechSynthesis.resume();
+                audioElement.play();
                 isPaused = false;
                 document.getElementById('pause-audio-btn').textContent = 'Пауза';
             } else {
-                speechSynthesis.pause();
+                audioElement.pause();
                 isPaused = true;
                 document.getElementById('pause-audio-btn').textContent = 'Продолжить';
             }
         });
 
-        // Функция озвучки одного предложения
-        function speakSentence(text) {
-            // Останавливаем текущую озвучку
-            speechSynthesis.cancel();
-            
-            const voices = speechSynthesis.getVoices();
-            const spanishVoices = voices.filter(voice => 
-                voice.lang.startsWith('es') || voice.lang.startsWith('spa')
-            );
-            
-            const select = document.getElementById('voice-select');
-            let selectedVoice = null;
-            
-            if (select.value) {
-                selectedVoice = spanishVoices.find(v => v.name === select.value);
+        // Функция озвучки одного предложения через Speechify
+        async function speakSentence(text) {
+            try {
+                // Останавливаем текущую озвучку
+                if (audioElement) {
+                    audioElement.pause();
+                    audioElement.currentTime = 0;
+                }
+                
+                // Запрашиваем аудио у Speechify
+                const response = await fetch('/api/speak', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        lang: 'es'
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to generate audio');
+                }
+                
+                const blob = await response.blob();
+                const audioUrl = URL.createObjectURL(blob);
+                
+                // Создаем новый аудио элемент
+                audioElement = new Audio(audioUrl);
+                audioElement.playbackRate = speechRate;
+                
+                // Управление кнопками
+                audioElement.onplay = () => {
+                    isPlaying = true;
+                    isPaused = false;
+                    document.getElementById('stop-audio-btn').disabled = false;
+                    document.getElementById('pause-audio-btn').disabled = false;
+                    document.getElementById('pause-audio-btn').textContent = 'Пауза';
+                };
+                
+                audioElement.onpause = () => {
+                    isPlaying = false;
+                    isPaused = true;
+                    document.getElementById('pause-audio-btn').textContent = 'Продолжить';
+                };
+                
+                audioElement.onended = () => {
+                    isPlaying = false;
+                    isPaused = false;
+                    document.getElementById('stop-audio-btn').disabled = true;
+                    document.getElementById('pause-audio-btn').disabled = true;
+                    document.getElementById('pause-audio-btn').textContent = 'Пауза';
+                    URL.revokeObjectURL(audioUrl);
+                };
+                
+                await audioElement.play();
+                
+            } catch (error) {
+                console.error('Sentence audio error:', error);
             }
-            
-            if (!selectedVoice && spanishVoices.length > 0) {
-                selectedVoice = spanishVoices[0];
-            }
-            
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'es-ES';
-            
-            if (selectedVoice) {
-                utterance.voice = selectedVoice;
-            }
-            
-            utterance.rate = speechRate;
-            utterance.pitch = 1.0;
-            utterance.volume = 1.0;
-            
-            // События для управления кнопками
-            utterance.onstart = () => {
-                isPlaying = true;
-                isPaused = false;
-                document.getElementById('stop-audio-btn').disabled = false;
-                document.getElementById('pause-audio-btn').disabled = false;
-                document.getElementById('pause-audio-btn').textContent = 'Пауза';
-            };
-            
-            utterance.onend = () => {
-                isPlaying = false;
-                isPaused = false;
-                document.getElementById('stop-audio-btn').disabled = true;
-                document.getElementById('pause-audio-btn').disabled = true;
-                document.getElementById('pause-audio-btn').textContent = 'Пауза';
-            };
-            
-            utterance.onerror = () => {
-                isPlaying = false;
-                isPaused = false;
-                document.getElementById('stop-audio-btn').disabled = true;
-                document.getElementById('pause-audio-btn').disabled = true;
-                document.getElementById('pause-audio-btn').textContent = 'Пауза';
-            };
-            
-            speechSynthesis.speak(utterance);
         }
 
         // Обработчик клика по предложениям для озвучки
