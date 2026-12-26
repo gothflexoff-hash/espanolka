@@ -171,6 +171,27 @@
             background: #475569;
         }
 
+        .category-select {
+            padding: 12px 16px;
+            background: #4a4a4a;
+            color: #d4d4d4;
+            border: 1px solid #666;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .category-select:hover {
+            background: #475569;
+            border-color: #ff8c42;
+        }
+
+        .category-select:focus {
+            outline: 2px solid #ff8c42;
+            outline-offset: 2px;
+        }
+
         .controls {
             display: flex;
             gap: 10px;
@@ -468,7 +489,16 @@
             <textarea id="spanish-input" placeholder="Вставьте текст на испанском..."></textarea>
             <div class="controls">
                 <button class="button" id="translate-btn">Перевести</button>
+                <select id="category-select" class="category-select">
+                    <option value="random">Любая тема</option>
+                    <option value="historia">История</option>
+                    <option value="cultura">Культура</option>
+                    <option value="geografia">География</option>
+                    <option value="ciencia">Наука</option>
+                    <option value="deporte">Спорт</option>
+                </select>
                 <button class="button button-secondary" id="random-btn">Случайный текст</button>
+                <button class="button button-secondary" id="continue-btn" disabled>Продолжить статью</button>
                 <button class="button button-secondary" id="generate-audio-btn" disabled>Генерировать аудио</button>
                 <button class="button button-secondary" id="stop-audio-btn" disabled>Остановить</button>
                 <button class="button button-secondary" id="pause-audio-btn" disabled>Пауза</button>
@@ -512,6 +542,8 @@
         let speechRate = parseFloat(localStorage.getItem('speechRate') || '0.85');
         let currentSource = '';
         let isLoadingRandom = false;
+        let currentArticleTitle = '';
+        let hasMoreContent = false;
 
         // Переключение вкладок
         document.querySelectorAll('.tab').forEach(tab => {
@@ -608,7 +640,8 @@
         // Кнопка случайного текста
         document.getElementById('random-btn').addEventListener('click', async () => {
             try {
-                const response = await fetch('/api/random-text');
+                const category = document.getElementById('category-select').value;
+                const response = await fetch(`/api/random-text?category=${category}`);
                 if (!response.ok) {
                     throw new Error('Failed to fetch random text');
                 }
@@ -617,11 +650,42 @@
                 document.getElementById('spanish-input').value = data.text;
                 isLoadingRandom = false;
                 currentSource = data.source;
+                currentArticleTitle = data.title;
+                hasMoreContent = data.hasMore;
+                
+                // Активируем/деактивируем кнопку "Продолжить"
+                document.getElementById('continue-btn').disabled = !hasMoreContent;
+                
                 document.getElementById('translate-btn').click();
             } catch (error) {
                 isLoadingRandom = false;
                 console.error('Random text error:', error);
                 alert('Не удалось загрузить случайный текст. Проверьте подключение к интернету.');
+            }
+        });
+
+        // Кнопка продолжения статьи
+        document.getElementById('continue-btn').addEventListener('click', async () => {
+            try {
+                const response = await fetch(`/api/random-text?title=${encodeURIComponent(currentArticleTitle)}&continue=true`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch continuation');
+                }
+                const data = await response.json();
+                isLoadingRandom = true;
+                document.getElementById('spanish-input').value = data.text;
+                isLoadingRandom = false;
+                currentSource = data.source + ' (продолжение)';
+                hasMoreContent = data.hasMore;
+                
+                // Деактивируем кнопку, так как показали остаток статьи
+                document.getElementById('continue-btn').disabled = true;
+                
+                document.getElementById('translate-btn').click();
+            } catch (error) {
+                isLoadingRandom = false;
+                console.error('Continue error:', error);
+                alert('Не удалось загрузить продолжение статьи.');
             }
         });
 
