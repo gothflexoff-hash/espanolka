@@ -1159,6 +1159,9 @@
         
         // Обработчик выделения текста (textarea и переведённые предложения)
         document.addEventListener('mouseup', (e) => {
+            // Клик по самой кнопке не должен снимать выделение и скрывать её
+            if (selectionAudioBtn.contains(e.target)) return;
+            
             let selectedText = '';
             let rect = null;
             
@@ -1217,7 +1220,8 @@
         });
         
         // Клик по кнопке - озвучиваем выделенное
-        selectionAudioBtn.addEventListener('click', async () => {
+        selectionAudioBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
             const text = selectionAudioBtn.dataset.text;
             if (!text) return;
             
