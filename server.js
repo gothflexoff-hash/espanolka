@@ -442,9 +442,8 @@ app.post('/api/speak', async (req, res) => {
         }
         
         // Выбираем голос в зависимости от языка
-        // Speechify voice IDs are lowercase English names
         const voiceMap = {
-            'es': 'alfonso', // Испанский голос
+            'es': 'guille', // Испанский голос (выбран пользователем)
             'ru': 'ivan', // Русский голос
             'en': 'harper'
         };
