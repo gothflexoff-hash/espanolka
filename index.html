@@ -470,6 +470,30 @@
                 font-size: 14px;
             }
         }
+        
+        .selection-audio-btn {
+            position: fixed;
+            display: none;
+            background: #ff8c42;
+            color: #1e1e1e;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 14px;
+            cursor: pointer;
+            z-index: 10000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            transition: background 0.2s;
+        }
+        
+        .selection-audio-btn:hover {
+            background: #ff9d5c;
+        }
+        
+        .selection-audio-btn:focus-visible {
+            outline: 2px solid #ff8c42;
+            outline-offset: 2px;
+        }
     </style>
 </head>
 <body>
@@ -1122,6 +1146,85 @@
             localStorage.setItem('dictionary', JSON.stringify(dictionary));
             loadDictionary();
         };
+        
+        // === ПЛАВАЮЩАЯ КНОПКА ОЗВУЧИВАНИЯ ВЫДЕЛЕННОГО ТЕКСТА ===
+        
+        // Создаем кнопку
+        const selectionAudioBtn = document.createElement('button');
+        selectionAudioBtn.id = 'selection-audio-btn';
+        selectionAudioBtn.textContent = '🔊 Озвучить';
+        selectionAudioBtn.className = 'selection-audio-btn';
+        selectionAudioBtn.dataset.text = '';
+        document.body.appendChild(selectionAudioBtn);
+        
+        // Обработчик выделения текста (textarea и переведённые предложения)
+        document.addEventListener('mouseup', (e) => {
+            let selectedText = '';
+            let rect = null;
+            
+            const isSpanishInput = e.target.closest('#spanish-input');
+            const isTranslatedSentence = e.target.closest('.spanish-text.clickable-sentence');
+            
+            if (isSpanishInput) {
+                // Для textarea используем selectionStart/End
+                const textarea = document.getElementById('spanish-input');
+                const start = textarea.selectionStart;
+                const end = textarea.selectionEnd;
+                
+                if (start !== end) {
+                    selectedText = textarea.value.substring(start, end).trim();
+                    
+                    // Получаем позицию курсора для textarea
+                    const textBefore = textarea.value.substring(0, start);
+                    const lines = textBefore.split('\n');
+                    const line = lines.length;
+                    const col = lines[lines.length - 1].length;
+                    
+                    // Примерная позиция (можно улучшить с точным расчетом)
+                    rect = textarea.getBoundingClientRect();
+                    rect.top += line * 20; // Примерная высота строки
+                    rect.left += col * 8; // Примерная ширина символа
+                }
+            } else if (isTranslatedSentence) {
+                // Для HTML элементов используем window.getSelection()
+                const selection = window.getSelection();
+                selectedText = selection.toString().trim();
+                
+                if (selectedText) {
+                    const range = selection.getRangeAt(0);
+                    rect = range.getBoundingClientRect();
+                }
+            }
+            
+            if (selectedText && selectedText.length > 0 && rect) {
+                // Показываем кнопку рядом с выделением
+                selectionAudioBtn.style.display = 'block';
+                selectionAudioBtn.style.left = (rect.left + rect.width / 2 - 40) + 'px';
+                selectionAudioBtn.style.top = (rect.top - 45) + 'px';
+                
+                // Сохраняем выделенный текст
+                selectionAudioBtn.dataset.text = selectedText;
+            } else {
+                selectionAudioBtn.style.display = 'none';
+            }
+        });
+        
+        // Скрываем кнопку при клике вне выделения
+        document.addEventListener('mousedown', (e) => {
+            if (!selectionAudioBtn.contains(e.target) && !e.target.closest('#spanish-input') && !e.target.closest('.spanish-text.clickable-sentence')) {
+                selectionAudioBtn.style.display = 'none';
+            }
+        });
+        
+        // Клик по кнопке - озвучиваем выделенное
+        selectionAudioBtn.addEventListener('click', async () => {
+            const text = selectionAudioBtn.dataset.text;
+            if (!text) return;
+            
+            await speakSentence(text);
+            selectionAudioBtn.style.display = 'none';
+            window.getSelection().removeAllRanges();
+        });
     </script>
 </body>
 </html>
