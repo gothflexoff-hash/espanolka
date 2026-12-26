@@ -348,7 +348,7 @@ app.get('/api/random-text', async (req, res) => {
     try {
         const fetch = (await import('node-fetch')).default;
         const category = req.query.category || 'random';
-        const continueArticle = req.query.continue === 'true';
+        const offset = parseInt(req.query.offset) || 0;
         const requestedTitle = req.query.title;
         
         // Категории Wikipedia на испанском
@@ -393,27 +393,27 @@ app.get('/api/random-text', async (req, res) => {
             }
         }
         
-        // Получаем текст статьи
-        // Если это продолжение - загружаем полный текст без intro, иначе только intro
-        const exintroParam = continueArticle ? '' : '&exintro';
-        const textUrl = `https://es.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=extracts${exintroParam}&explaintext&format=json`;
+        // Получаем полный текст статьи (без exintro - всегда весь текст)
+        const textUrl = `https://es.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=extracts&explaintext&format=json`;
         const textResponse = await fetch(textUrl);
         if (!textResponse.ok) throw new Error('Text API error');
         const textData = await textResponse.json();
         
         const pages = textData.query.pages;
         const pageId = Object.keys(pages)[0];
-        let text = pages[pageId].extract || '';
+        const fullText = pages[pageId].extract || '';
         
+        // Берем кусок текста начиная с offset
+        let text = fullText.substring(offset);
         let hasMore = false;
         
-        // Ограничиваем до 2000 символов (примерно 2-4 абзаца)
-        if (text.length > 2000) {
+        // Ограничиваем до 3500 символов (примерно 3-5 абзацев)
+        if (text.length > 3500) {
             hasMore = true;
-            text = text.substring(0, 2000);
+            text = text.substring(0, 3500);
             // Обрезаем до последнего полного предложения
             const lastPeriod = text.lastIndexOf('.');
-            if (lastPeriod > 1500) {
+            if (lastPeriod > 2000) {
                 text = text.substring(0, lastPeriod + 1);
             }
         }

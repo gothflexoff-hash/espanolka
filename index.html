@@ -544,6 +544,7 @@
         let isLoadingRandom = false;
         let currentArticleTitle = '';
         let hasMoreContent = false;
+        let currentOffset = 0;
 
         // Переключение вкладок
         document.querySelectorAll('.tab').forEach(tab => {
@@ -641,7 +642,8 @@
         document.getElementById('random-btn').addEventListener('click', async () => {
             try {
                 const category = document.getElementById('category-select').value;
-                const response = await fetch(`/api/random-text?category=${category}`);
+                currentOffset = 0; // Сбрасываем offset для новой статьи
+                const response = await fetch(`/api/random-text?category=${category}&offset=0`);
                 if (!response.ok) {
                     throw new Error('Failed to fetch random text');
                 }
@@ -652,6 +654,7 @@
                 currentSource = data.source;
                 currentArticleTitle = data.title;
                 hasMoreContent = data.hasMore;
+                currentOffset = data.text.length; // Сохраняем длину для следующего продолжения
                 
                 // Активируем/деактивируем кнопку "Продолжить"
                 document.getElementById('continue-btn').disabled = !hasMoreContent;
@@ -667,7 +670,7 @@
         // Кнопка продолжения статьи
         document.getElementById('continue-btn').addEventListener('click', async () => {
             try {
-                const response = await fetch(`/api/random-text?title=${encodeURIComponent(currentArticleTitle)}&continue=true`);
+                const response = await fetch(`/api/random-text?title=${encodeURIComponent(currentArticleTitle)}&offset=${currentOffset}`);
                 if (!response.ok) {
                     throw new Error('Failed to fetch continuation');
                 }
@@ -677,6 +680,7 @@
                 isLoadingRandom = false;
                 currentSource = data.source + ' (продолжение)';
                 hasMoreContent = data.hasMore;
+                currentOffset += data.text.length; // Увеличиваем offset на длину полученного текста
                 
                 // Деактивируем кнопку, только если продолжения больше нет
                 document.getElementById('continue-btn').disabled = !hasMoreContent;
