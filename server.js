@@ -343,6 +343,30 @@ app.post('/api/translate', async (req, res) => {
     }
 });
 
+// Генерация случайного текста из Wikipedia
+app.get('/api/random-text', async (req, res) => {
+    try {
+        const fetch = (await import('node-fetch')).default;
+        const response = await fetch('https://es.wikipedia.org/api/rest_v1/page/random/summary');
+        
+        if (!response.ok) {
+            throw new Error('Wikipedia API error');
+        }
+        
+        const data = await response.json();
+        const text = data.extract;
+        const source = `Wikipedia: ${data.title}`;
+        
+        // Ограничиваем текст до 500 символов
+        const limitedText = text.length > 500 ? text.substring(0, 500) + '...' : text;
+        
+        res.json({ text: limitedText, source });
+    } catch (error) {
+        console.error('Random text error:', error);
+        res.status(500).json({ error: 'Failed to generate text', message: error.message });
+    }
+});
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running at http://localhost:${PORT}`);
 });

@@ -236,6 +236,17 @@
             margin-top: 30px;
         }
 
+        .text-source {
+            font-size: 14px;
+            color: #aaa;
+            font-style: italic;
+            margin-bottom: 15px;
+            padding: 8px 12px;
+            background: #252525;
+            border-left: 3px solid #ff8c42;
+            border-radius: 4px;
+        }
+
         .sentence-pair {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -457,6 +468,7 @@
             <textarea id="spanish-input" placeholder="Вставьте текст на испанском..."></textarea>
             <div class="controls">
                 <button class="button" id="translate-btn">Перевести</button>
+                <button class="button button-secondary" id="random-btn">Случайный текст</button>
                 <button class="button button-secondary" id="generate-audio-btn" disabled>Генерировать аудио</button>
                 <button class="button button-secondary" id="stop-audio-btn" disabled>Остановить</button>
                 <button class="button button-secondary" id="pause-audio-btn" disabled>Пауза</button>
@@ -498,6 +510,8 @@
         let savedTexts = JSON.parse(localStorage.getItem('savedTexts') || '[]');
         let currentWordData = null;
         let speechRate = parseFloat(localStorage.getItem('speechRate') || '0.85');
+        let currentSource = '';
+        let isLoadingRandom = false;
 
         // Переключение вкладок
         document.querySelectorAll('.tab').forEach(tab => {
@@ -584,6 +598,33 @@
             return data.translation;
         }
 
+        // Сброс источника при ручном редактировании текста
+        document.getElementById('spanish-input').addEventListener('input', () => {
+            if (!isLoadingRandom) {
+                currentSource = '';
+            }
+        });
+
+        // Кнопка случайного текста
+        document.getElementById('random-btn').addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/random-text');
+                if (!response.ok) {
+                    throw new Error('Failed to fetch random text');
+                }
+                const data = await response.json();
+                isLoadingRandom = true;
+                document.getElementById('spanish-input').value = data.text;
+                isLoadingRandom = false;
+                currentSource = data.source;
+                document.getElementById('translate-btn').click();
+            } catch (error) {
+                isLoadingRandom = false;
+                console.error('Random text error:', error);
+                alert('Не удалось загрузить случайный текст. Проверьте подключение к интернету.');
+            }
+        });
+
         // Обработка перевода
         document.getElementById('translate-btn').addEventListener('click', async () => {
             const input = document.getElementById('spanish-input').value.trim();
@@ -633,6 +674,14 @@
         function renderTranslation() {
             const resultContainer = document.getElementById('translation-result');
             resultContainer.innerHTML = '';
+
+            // Отображаем источник, если есть
+            if (currentSource) {
+                const sourceDiv = document.createElement('div');
+                sourceDiv.className = 'text-source';
+                sourceDiv.textContent = `Источник: ${currentSource}`;
+                resultContainer.appendChild(sourceDiv);
+            }
 
             translatedSentences.forEach((pair, index) => {
                 const div = document.createElement('div');
