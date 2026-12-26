@@ -494,6 +494,18 @@
             outline: 2px solid #ff8c42;
             outline-offset: 2px;
         }
+        
+        .selection-dict-btn {
+            background: #4a90d9;
+        }
+        
+        .selection-dict-btn:hover {
+            background: #5ba0e9;
+        }
+        
+        .selection-dict-btn:focus-visible {
+            outline: 2px solid #4a90d9;
+        }
     </style>
 </head>
 <body>
@@ -1177,10 +1189,18 @@
         selectionAudioBtn.dataset.text = '';
         document.body.appendChild(selectionAudioBtn);
         
+        // Кнопка добавления выделенного в словарь
+        const selectionDictBtn = document.createElement('button');
+        selectionDictBtn.id = 'selection-dict-btn';
+        selectionDictBtn.textContent = '📖 В словарь';
+        selectionDictBtn.className = 'selection-audio-btn selection-dict-btn';
+        selectionDictBtn.dataset.text = '';
+        document.body.appendChild(selectionDictBtn);
+        
         // Обработчик выделения текста (textarea и переведённые предложения)
         document.addEventListener('mouseup', (e) => {
-            // Клик по самой кнопке не должен снимать выделение и скрывать её
-            if (selectionAudioBtn.contains(e.target)) return;
+            // Клик по самим кнопкам не должен снимать выделение и скрывать их
+            if (selectionAudioBtn.contains(e.target) || selectionDictBtn.contains(e.target)) return;
             
             let selectedText = '';
             let rect = null;
@@ -1220,22 +1240,30 @@
             }
             
             if (selectedText && selectedText.length > 0 && rect) {
-                // Показываем кнопку рядом с выделением
+                // Показываем кнопки рядом с выделением
+                const centerX = rect.left + rect.width / 2;
                 selectionAudioBtn.style.display = 'block';
-                selectionAudioBtn.style.left = (rect.left + rect.width / 2 - 40) + 'px';
+                selectionAudioBtn.style.left = (centerX - 45) + 'px';
                 selectionAudioBtn.style.top = (rect.top - 45) + 'px';
+                
+                selectionDictBtn.style.display = 'block';
+                selectionDictBtn.style.left = (centerX - 145) + 'px';
+                selectionDictBtn.style.top = (rect.top - 45) + 'px';
                 
                 // Сохраняем выделенный текст
                 selectionAudioBtn.dataset.text = selectedText;
+                selectionDictBtn.dataset.text = selectedText;
             } else {
                 selectionAudioBtn.style.display = 'none';
+                selectionDictBtn.style.display = 'none';
             }
         });
         
         // Скрываем кнопку при клике вне выделения
         document.addEventListener('mousedown', (e) => {
-            if (!selectionAudioBtn.contains(e.target) && !e.target.closest('#spanish-input') && !e.target.closest('.spanish-text.clickable-sentence')) {
+            if (!selectionAudioBtn.contains(e.target) && !selectionDictBtn.contains(e.target) && !e.target.closest('#spanish-input') && !e.target.closest('.spanish-text.clickable-sentence')) {
                 selectionAudioBtn.style.display = 'none';
+                selectionDictBtn.style.display = 'none';
             }
         });
         
@@ -1246,6 +1274,37 @@
             if (!text) return;
             
             await speakSentence(text);
+            selectionAudioBtn.style.display = 'none';
+            selectionDictBtn.style.display = 'none';
+            window.getSelection().removeAllRanges();
+        });
+        
+        // Клик по кнопке словаря - переводим и добавляем выделенное в словарь
+        selectionDictBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const text = selectionDictBtn.dataset.text;
+            if (!text) return;
+            
+            selectionDictBtn.disabled = true;
+            selectionDictBtn.textContent = 'Добавляю...';
+            
+            try {
+                const isSingleWord = !/\s/.test(text);
+                const translation = isSingleWord ? await translateWord(text) : await translateText(text);
+                
+                if (!dictionary.find(w => w.spanish === text)) {
+                    dictionary.push({ spanish: text, russian: translation });
+                    localStorage.setItem('dictionary', JSON.stringify(dictionary));
+                    renderTranslation(); // Обновляем подсветку слов
+                    loadDictionary();
+                }
+            } catch (err) {
+                alert('Не удалось добавить в словарь: ' + err.message);
+            }
+            
+            selectionDictBtn.disabled = false;
+            selectionDictBtn.textContent = '📖 В словарь';
+            selectionDictBtn.style.display = 'none';
             selectionAudioBtn.style.display = 'none';
             window.getSelection().removeAllRanges();
         });
