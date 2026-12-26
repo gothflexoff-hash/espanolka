@@ -678,8 +678,8 @@
                 currentSource = data.source + ' (продолжение)';
                 hasMoreContent = data.hasMore;
                 
-                // Деактивируем кнопку, так как показали остаток статьи
-                document.getElementById('continue-btn').disabled = true;
+                // Деактивируем кнопку, только если продолжения больше нет
+                document.getElementById('continue-btn').disabled = !hasMoreContent;
                 
                 document.getElementById('translate-btn').click();
             } catch (error) {
