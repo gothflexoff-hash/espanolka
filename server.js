@@ -449,7 +449,20 @@ app.post('/api/speak', async (req, res) => {
             'en': 'harper'
         };
         
-        const voiceId = voiceMap[lang] || 'Geffen';
+        const voiceId = voiceMap[lang] || 'alfonso';
+        
+        // Speechify API has 2000 character limit
+        let textToSpeak = text;
+        if (text.length > 1900) { // Slightly less than 2000 for safety
+            // Cut at sentence boundary if possible
+            const lastPeriod = text.lastIndexOf('.', 1900);
+            if (lastPeriod > 1000) {
+                textToSpeak = text.substring(0, lastPeriod + 1);
+            } else {
+                textToSpeak = text.substring(0, 1900);
+            }
+            console.log(`Text truncated from ${text.length} to ${textToSpeak.length} characters`);
+        }
         
         const response = await fetch('https://api.speechify.ai/v1/audio/speech', {
             method: 'POST',
@@ -458,7 +471,7 @@ app.post('/api/speak', async (req, res) => {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                input: text,
+                input: textToSpeak,
                 voice_id: voiceId,
                 audio_format: 'mp3',
                 model: 'simba-3.5'
