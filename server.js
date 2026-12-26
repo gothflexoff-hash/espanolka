@@ -347,20 +347,80 @@ app.post('/api/translate', async (req, res) => {
 app.get('/api/random-text', async (req, res) => {
     try {
         const fetch = (await import('node-fetch')).default;
-        const response = await fetch('https://es.wikipedia.org/api/rest_v1/page/random/summary');
+        const category = req.query.category || 'random';
+        const continueArticle = req.query.continue === 'true';
+        const requestedTitle = req.query.title;
         
-        if (!response.ok) {
-            throw new Error('Wikipedia API error');
+        // Категории Wikipedia на испанском
+        const categories = {
+            historia: 'Historia',
+            cultura: 'Cultura',
+            geografia: 'Geografía',
+            ciencia: 'Ciencia',
+            deporte: 'Deporte'
+        };
+        
+        let apiUrl;
+        let title;
+        
+        // Если передан конкретный title, используем его (для продолжения)
+        if (requestedTitle) {
+            title = requestedTitle;
+        } else if (category === 'random' || !categories[category]) {
+            // Случайная статья
+            const randomResponse = await fetch('https://es.wikipedia.org/api/rest_v1/page/random/summary');
+            if (!randomResponse.ok) throw new Error('Wikipedia API error');
+            const randomData = await randomResponse.json();
+            title = randomData.title;
+        } else {
+            // Случайная статья из категории
+            const categoryName = categories[category];
+            const categoryUrl = `https://es.wikipedia.org/w/api.php?action=query&list=categorymembers&cmtitle=Categoría:${encodeURIComponent(categoryName)}&cmlimit=50&cmnamespace=0&format=json`;
+            const categoryResponse = await fetch(categoryUrl);
+            if (!categoryResponse.ok) throw new Error('Category API error');
+            const categoryData = await categoryResponse.json();
+            
+            const members = categoryData.query.categorymembers;
+            if (!members || members.length === 0) {
+                // Если категория пустая, берем случайную статью
+                const randomResponse = await fetch('https://es.wikipedia.org/api/rest_v1/page/random/summary');
+                if (!randomResponse.ok) throw new Error('Wikipedia API error');
+                const randomData = await randomResponse.json();
+                title = randomData.title;
+            } else {
+                const randomMember = members[Math.floor(Math.random() * members.length)];
+                title = randomMember.title;
+            }
         }
         
-        const data = await response.json();
-        const text = data.extract;
-        const source = `Wikipedia: ${data.title}`;
+        // Получаем текст статьи
+        // Если это продолжение - загружаем полный текст без intro, иначе только intro
+        const exintroParam = continueArticle ? '' : '&exintro';
+        const textUrl = `https://es.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=extracts${exintroParam}&explaintext&format=json`;
+        const textResponse = await fetch(textUrl);
+        if (!textResponse.ok) throw new Error('Text API error');
+        const textData = await textResponse.json();
         
-        // Ограничиваем текст до 500 символов
-        const limitedText = text.length > 500 ? text.substring(0, 500) + '...' : text;
+        const pages = textData.query.pages;
+        const pageId = Object.keys(pages)[0];
+        let text = pages[pageId].extract || '';
         
-        res.json({ text: limitedText, source });
+        let hasMore = false;
+        
+        // Ограничиваем до 2000 символов (примерно 2-4 абзаца)
+        if (text.length > 2000) {
+            hasMore = true;
+            text = text.substring(0, 2000);
+            // Обрезаем до последнего полного предложения
+            const lastPeriod = text.lastIndexOf('.');
+            if (lastPeriod > 1500) {
+                text = text.substring(0, lastPeriod + 1);
+            }
+        }
+        
+        const source = `Wikipedia: ${title}`;
+        
+        res.json({ text, source, title, hasMore });
     } catch (error) {
         console.error('Random text error:', error);
         res.status(500).json({ error: 'Failed to generate text', message: error.message });
