@@ -1032,8 +1032,28 @@
             }
         }
 
+        // Запоминаем позицию mousedown, чтобы отличить клик от протягивания (выделения)
+        let mouseDownPos = null;
+        document.addEventListener('mousedown', (e) => {
+            mouseDownPos = { x: e.clientX, y: e.clientY };
+        });
+        
         // Обработчик клика по предложениям для озвучки
         document.addEventListener('click', (e) => {
+            // Если был протягивание мыши (выделение текста) — это не клик для озвучки
+            if (mouseDownPos) {
+                const dx = Math.abs(e.clientX - mouseDownPos.x);
+                const dy = Math.abs(e.clientY - mouseDownPos.y);
+                if (dx > 5 || dy > 5) {
+                    mouseDownPos = null;
+                    return;
+                }
+                mouseDownPos = null;
+            }
+            
+            // Если есть выделенный текст — тоже не озвучиваем предложение
+            if (window.getSelection && window.getSelection().toString().trim().length > 0) return;
+            
             // Проверяем, что кликнули на clickable-sentence, но не на .word
             const sentenceElement = e.target.closest('.clickable-sentence');
             
