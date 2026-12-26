@@ -473,7 +473,10 @@ app.post('/api/speak', async (req, res) => {
                 input: textToSpeak,
                 voice_id: voiceId,
                 audio_format: 'mp3',
-                model: 'simba-3.5'
+                model: 'simba-3.5',
+                options: {
+                    text_normalization: true
+                }
             })
         });
         
